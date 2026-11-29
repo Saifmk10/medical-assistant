@@ -1,4 +1,5 @@
 import os
+from typing import Optional
 
 import requests
 from google.adk.tools.tool_context import ToolContext
@@ -6,11 +7,11 @@ from google.adk.tools.tool_context import ToolContext
 api_base_url = os.getenv("MEDICAL_BACKEND_URL", "http://127.0.0.1:8001").rstrip("/")
 api_url = f"{api_base_url}/doctor-details"
 
-def check_doctor_availablity():
+def check_doctor_availablity(speciality: Optional[str] = None, availability: Optional[str] = None):
 
-    """Function to check doctor availability by making a GET request to the API endpoint."""
+    """Function to check doctor availability by making a GET request to the API endpoint. Accepts optional filters for speciality and availability."""
 
-    response = requests.get(api_url)
+    response = requests.get(api_url, params={"speciality": speciality, "availability": availability})
     if response.status_code == 200:
         result = response.json()
 
@@ -70,3 +71,19 @@ def cancel_appointment(patient_name: str, doc_name: str, designation: str, slot_
         return response.json()
     else:
         return {"error": "Failed to cancel appointment" , "error": response.status_code}
+
+
+
+def show_booked_appointments(tool_context: ToolContext):
+    """Show all booked appointments for the current user."""
+
+    uid = tool_context.session.user_id
+    if not uid or not uid.strip():
+        raise ValueError("A user ID is required to show booked appointments.")
+
+    response = requests.get(f"{api_base_url}/user-appointments", params={"uid": uid})
+
+    if response.status_code == 200:
+        return response.json()
+    else:
+        return {"error": "Failed to fetch booked appointments", "error": response.status_code}

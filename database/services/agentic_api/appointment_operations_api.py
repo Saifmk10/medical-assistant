@@ -58,7 +58,7 @@ def user_appointments_api(uid):
         raise ValueError("A non-empty uid is required.")
 
     with psycopg.connect(
-        os.getenv("DATABASE_URL"),
+        os.getenv("DATABASE_URL_TEST"),
         row_factory=dict_row
     ) as connection:
         with connection.cursor() as cursor:
@@ -74,5 +74,7 @@ def user_appointments_api(uid):
     
 
 
+
+# print(user_appointments_api("a4cd4d2c-ec0b-4091-8834-f7210c934fb7"))
 # if __name__=="__main__":
 #     print(appointment_booking("sAIF Doe", "Dr. Smith", "Cardiologist", "2023-10-15 10:00:00", "General Hospital", "+91 8867715967"))
