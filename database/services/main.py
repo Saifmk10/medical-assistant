@@ -1,7 +1,7 @@
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from agentic_api.doctor_details_api import get_doctor_details
-from agentic_api.appointment_operations_api import appointment_booking , appointment_cancellation
+from agentic_api.appointment_operations_api import appointment_booking , appointment_cancellation , user_appointments_api
 from generic_api.authentication_api import new_users, get_user, update_user_name, delete_user, ensure_user
 from generic_api.supabase_auth import verified_user
 from fastapi.middleware.cors import CORSMiddleware
