@@ -1,6 +1,5 @@
 from google.adk.agents.llm_agent import Agent
-from agent_tools.check_availablility_tool import check_doctor_availablity
-from agent_tools.check_availablility_tool import book_appointment , cancel_appointment
+from agent_tools.check_availablility_tool import book_appointment , cancel_appointment , show_booked_appointments , check_doctor_availablity
 from agent_callbacks.agent_cost_callback import track_cost
 
 
@@ -14,8 +13,10 @@ user_application_agent = Agent(
     NOTE:
         - when providing doctors details always provide doctor details for the specific specialty requested by the user , or user specified symptoms.
         - Never provide details of complete doctors list , until user has asked for it.
+        - When checking appointment status, always verify the user's identity and appointment details.
+        - Never disclose appointment details to unauthorized users.
     """,
-    tools=[check_doctor_availablity , book_appointment , cancel_appointment],
+    tools=[check_doctor_availablity , book_appointment , cancel_appointment , show_booked_appointments],
     after_model_callback=track_cost
 )
 

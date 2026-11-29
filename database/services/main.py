@@ -19,8 +19,8 @@ def testing():
     return {"API RUNNING"}
 
 @app.get("/doctor-details")
-def doc():
-    return get_doctor_details()
+def doc(speciality: str = None, availability: str = None):
+    return get_doctor_details(speciality, availability)
 
 @app.post("/appointment-booking")
 def book_appointment(uid:str ,patient_name: str, doc_name: str, designation: str, slot_booking_time: str, hospital: str, contact: str):

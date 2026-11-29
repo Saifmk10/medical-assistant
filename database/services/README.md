@@ -19,6 +19,28 @@ method shown for each URL; opening a URL in a browser sends a GET request.
 | PUT | `https://api.saifmk.online/database-api/update-user-name` | `https://api.saifmk.online/database-api/update-user-name?user_id=123e4567-e89b-12d3-a456-426614174000&full_name=New%20Name` |
 | DELETE | `https://api.saifmk.online/database-api/delete-user` | `https://api.saifmk.online/database-api/delete-user?user_id=123e4567-e89b-12d3-a456-426614174000` |
 
+## Doctor details
+
+`GET /doctor-details` requires no parameters. Example response:
+
+```json
+[
+  {
+    "doctor_id": 1,
+    "doctor_name": "Dr. Example",
+    "designation": "Neurosurgeon",
+    "experience": 10,
+    "availability_status": "available",
+    "hospital_id": 2,
+    "hospital_name": "Example Hospital",
+    "address": "Example Road",
+    "city": "Example City",
+    "phone": "5550100",
+    "working_hours": "Monday to Friday, 9:00 AM - 12:00 PM"
+  }
+]
+```
+
 For example, to create a user:
 
 ```sh
