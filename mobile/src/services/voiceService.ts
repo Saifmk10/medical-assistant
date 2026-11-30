@@ -7,6 +7,7 @@ type VoiceCallbacks = {
   onAudio: (data: ArrayBuffer) => void;
   onTurnComplete: () => void;
   onInterrupted: () => void;
+  onToolCall: (result: unknown) => void;
   onError: (message: string) => void;
 };
 
@@ -14,6 +15,7 @@ type ServerEvent = {
   type?: string;
   text?: string;
   error?: string;
+  result?: unknown;
 };
 
 export class VoiceSession {
@@ -67,6 +69,8 @@ export class VoiceSession {
                 this.callbacks.onTurnComplete();
               } else if (message.type === 'interrupted') {
                 this.callbacks.onInterrupted();
+              } else if (message.type === 'tool_call') {
+                this.callbacks.onToolCall(message.result);
               } else if (message.type === 'error') {
                 this.callbacks.onError(message.error ?? 'Voice service returned an unspecified error.');
               }
@@ -110,6 +114,12 @@ export class VoiceSession {
   sendMicrophoneAudio(data: ArrayBuffer) {
     if (this.socket?.readyState !== WebSocket.OPEN) return false;
     this.socket.send(data);
+    return true;
+  }
+
+  sendText(text: string) {
+    if (this.socket?.readyState !== WebSocket.OPEN) return false;
+    this.socket.send(text);
     return true;
   }
 

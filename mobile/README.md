@@ -43,9 +43,11 @@ Expo Go cannot load the native crypto module. Sessions are stored in native
 secure storage. Database profile sync is disabled; the app displays profile
 information from the signed-in Supabase account.
 
-The doctor directory uses the hosted doctor API. Appointment lists, booking,
-availability, cancellation, rescheduling and medical history are unavailable
-in the app until suitable backend support exists; demo records are not shown.
+The doctor directory and read-only appointment list use the hosted database API.
+The appointment endpoint accepts a user ID without authenticating the caller,
+so appointment data is not protected from access by others who know the ID.
+Booking, availability, cancellation, rescheduling and medical history are
+unavailable in the app; demo records are not shown.
 The current cancellation endpoint is unsafe for patient use and is not called.
 
 ```bash

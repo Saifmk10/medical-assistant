@@ -8,14 +8,17 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { DashboardHeader } from './DashboardHeader';
 import { useAppointments } from '../../context/AppointmentsContext';
 import { useAuth } from '../../context/AuthContext';
-import { formatFriendlyDate } from '../../utils/date';
+import { formatAppointmentTime } from '../../utils/date';
 import type { RootStackParamList } from '../../navigation/types';
 
 export function DashboardScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { patient } = useAuth();
   const { appointments, isLoading, error } = useAppointments();
-  const next = appointments[0];
+  const now = new Date();
+  const next = appointments.find((appointment) =>
+    appointment.date !== null && new Date(`${appointment.date}T${appointment.startTime}:00`) >= now
+  ) ?? appointments.find((appointment) => appointment.date === null);
   const openDoctors = (search = '') => navigation.navigate('BookAppointment', { search });
   const openAppointments = () => navigation.navigate('MainTabs', { screen: 'Appointments' });
   const openVoice = () => navigation.navigate('MainTabs', { screen: 'Assistant' });
@@ -41,7 +44,7 @@ export function DashboardScreen() {
 
           <View style={styles.appointmentSection}>
             <View style={styles.sectionRow}>
-              <Text style={styles.sectionTitle}>Upcoming appointment</Text>
+              <Text style={styles.sectionTitle}>{next && !next.date ? 'Appointment (date unconfirmed)' : 'Upcoming appointment'}</Text>
               <Pressable accessibilityRole="button" onPress={openAppointments}>
                 <Text style={styles.viewAll}>View all</Text>
               </Pressable>
@@ -66,7 +69,7 @@ export function DashboardScreen() {
                     </View>
                     <View style={styles.details}>
                       <Ionicons name="calendar-outline" size={16} color="#FFFFFF" />
-                      <Text style={styles.detailsText}>{formatFriendlyDate(next.date)} · {next.startTime}</Text>
+                      <Text style={styles.detailsText}>{formatAppointmentTime(next.date, next.startTime)}</Text>
                       <Ionicons name="location-outline" size={16} color="#FFFFFF" />
                       <Text numberOfLines={1} style={[styles.detailsText, styles.location]}>{next.location}</Text>
                     </View>

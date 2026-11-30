@@ -48,7 +48,7 @@ export type AppointmentStatus =
 export interface Appointment {
   id: string;
   doctor: Doctor;
-  date: string;
+  date: string | null;
   startTime: string;
   endTime: string;
   location: string;
@@ -81,6 +81,15 @@ export interface ConversationMessage {
   role: 'user' | 'assistant';
   text: string;
   timestamp: number;
+  /** Doctors returned by the assistant's tool call, rendered as cards beside the transcript. */
+  doctors?: VoiceDoctorInfo[];
+}
+
+/** Doctor details extracted from a voice/chat assistant reply. */
+export interface VoiceDoctorInfo {
+  name: string;
+  specialty?: string;
+  details: string[];
 }
 
 /** High-level state machine for the voice assistant UI (see README.md in this folder). */
