@@ -17,13 +17,15 @@ import type { RootStackParamList } from '../../navigation/types';
 
 export function MyAppointmentsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { appointments, isLoading, error } = useAppointments();
+  const { appointments, isLoading, error, refresh } = useAppointments();
 
   return (
     <ScreenContainer>
       <Text style={styles.title}>My Appointments</Text>
       <FlatList
         data={appointments}
+        refreshing={isLoading}
+        onRefresh={() => { void refresh(); }}
         keyExtractor={(item) => item.id}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.list}

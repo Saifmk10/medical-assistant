@@ -5,38 +5,36 @@
 // same slot-picking pattern as BookAppointmentScreen.
 // =============================================================
 import React, { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { TimeSlotChip } from '../../components/TimeSlotChip';
 import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
-import { getAppointmentById, getAvailableSlots } from '../../services/appointmentService';
+import { getAvailableSlots } from '../../services/appointmentService';
 import { useAppointments } from '../../context/AppointmentsContext';
 import { colors, spacing, typography } from '../../theme';
-import { formatFriendlyDate } from '../../utils/date';
-import type { Appointment, AppointmentSlot } from '../../types';
+import { formatAppointmentTime, formatFriendlyDate } from '../../utils/date';
+import type { AppointmentSlot } from '../../types';
 import type { RootStackParamList } from '../../navigation/types';
 
 export function RescheduleAppointmentScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, 'RescheduleAppointment'>>();
-  const { rescheduleAppointment } = useAppointments();
+  const { appointments, rescheduleAppointment } = useAppointments();
 
-  const [appointment, setAppointment] = useState<Appointment | null>(null);
+  const appointment = appointments.find((item) => item.id === route.params.appointmentId);
   const [slots, setSlots] = useState<AppointmentSlot[]>([]);
   const [selectedSlot, setSelectedSlot] = useState<AppointmentSlot | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
-    getAppointmentById(route.params.appointmentId).then(async (a) => {
-      if (!a) return;
-      setAppointment(a);
-      const available = await getAvailableSlots(a.doctor.id);
-      setSlots(available);
+    if (!appointment) return;
+    getAvailableSlots(appointment.doctor.id).then(setSlots).catch((cause: unknown) => {
+      Alert.alert('Availability unavailable', cause instanceof Error ? cause.message : 'Could not load availability.');
     });
-  }, [route.params.appointmentId]);
+  }, [appointment]);
 
   if (!appointment) return null;
 
@@ -61,7 +59,7 @@ export function RescheduleAppointmentScreen() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         <Text style={styles.title}>Reschedule with {appointment.doctor.name}</Text>
         <Text style={styles.subtitle}>
-          Current: {formatFriendlyDate(appointment.date)} at {appointment.startTime}
+          Current: {formatAppointmentTime(appointment.date, appointment.startTime)}
         </Text>
 
         {Object.keys(groups).length === 0 ? (

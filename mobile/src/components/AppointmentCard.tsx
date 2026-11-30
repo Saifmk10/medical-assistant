@@ -13,7 +13,7 @@ import { StatusBadge } from './StatusBadge';
 import { Button } from './Button';
 import { colors, spacing, typography } from '../theme';
 import type { Appointment } from '../types';
-import { formatFriendlyDate } from '../utils/date';
+import { formatAppointmentTime } from '../utils/date';
 
 interface AppointmentCardProps {
   appointment: Appointment;
@@ -33,7 +33,7 @@ export function AppointmentCard({ appointment, onReschedule, onCancel }: Appoint
 
       <View style={styles.metaRow}>
         <Ionicons name="calendar-outline" size={16} color={colors.textSecondary} />
-        <Text style={styles.metaText}>{formatFriendlyDate(appointment.date)} · {appointment.startTime}</Text>
+        <Text style={styles.metaText}>{formatAppointmentTime(appointment.date, appointment.startTime)}</Text>
       </View>
       <View style={styles.metaRow}>
         <Ionicons name="location-outline" size={16} color={colors.textSecondary} />

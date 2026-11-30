@@ -5,8 +5,10 @@ The mobile app uses these services for network access and audio.
 - `doctorService.ts` reads the hosted `GET /database-api/doctor-details`
   endpoint. Its `doc_name`, `designation` and `working_hours` fields are shown
   in the directory. A null, invalid or failed response is shown as an error.
-- `appointmentService.ts` reports appointments, slots, booking, cancellation and
-  rescheduling as unavailable. The existing booking and cancellation endpoints
+- `appointmentService.ts` reads the signed-in user's appointments from
+  `GET /database-api/user-appointments`. The hosted endpoint does not
+  authenticate the supplied user ID; do not rely on it for patient privacy.
+  Slots, booking, cancellation and rescheduling remain unavailable. The existing booking and cancellation endpoints
   do not provide the authenticated patient-scoped operations, stable identifiers
   or slot availability required by the app. In particular, cancellation can
   delete rows matching *any* supplied field; the app must not call it.

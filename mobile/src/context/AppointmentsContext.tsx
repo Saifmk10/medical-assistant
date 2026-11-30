@@ -3,7 +3,8 @@
 // -------------------------------------------------------------
 // Shares appointment state and reports service errors to screens.
 // =============================================================
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useAuth } from './AuthContext';
 import {
   bookAppointment as bookAppointmentApi,
   cancelAppointment as cancelAppointmentApi,
@@ -25,46 +26,42 @@ interface AppointmentsContextValue {
 const AppointmentsContext = createContext<AppointmentsContextValue | undefined>(undefined);
 
 export function AppointmentsProvider({ children }: { children: React.ReactNode }) {
+  const { patient } = useAuth();
+  const userId = patient?.id ?? null;
+  const requestId = useRef(0);
+  const [ownerId, setOwnerId] = useState<string | null>(null);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    try {
-      const data = await getUpcomingAppointments();
-      setAppointments(data);
-      setError(null);
-    } catch (cause: unknown) {
-      setAppointments([]);
-      setError(cause instanceof Error ? cause.message : 'Could not load appointments.');
-      throw cause;
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
   const refresh = useCallback(async () => {
+    const request = ++requestId.current;
+    setOwnerId(userId);
+    setAppointments([]);
+    setError(null);
+    if (!userId) {
+      setIsLoading(false);
+      return;
+    }
     setIsLoading(true);
-    await load();
-  }, [load]);
-
-  useEffect(() => {
-    let active = true;
-    getUpcomingAppointments().then((data) => {
-      if (active) {
-        setAppointments(data);
-        setError(null);
-      }
-    }).catch((cause: unknown) => {
-      if (active) {
-        setAppointments([]);
+    try {
+      const data = await getUpcomingAppointments(userId);
+      if (request === requestId.current) setAppointments(data);
+    } catch (cause: unknown) {
+      if (request === requestId.current) {
         setError(cause instanceof Error ? cause.message : 'Could not load appointments.');
       }
-    }).finally(() => {
-      if (active) setIsLoading(false);
-    });
-    return () => { active = false; };
-  }, []);
+    } finally {
+      if (request === requestId.current) setIsLoading(false);
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    // Reset the visible patient data immediately when the session changes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void refresh();
+    return () => { requestId.current += 1; };
+  }, [refresh]);
 
   const bookAppointment = useCallback(
     async (appointment: Appointment) => {
@@ -92,7 +89,12 @@ export function AppointmentsProvider({ children }: { children: React.ReactNode }
 
   return (
     <AppointmentsContext.Provider
-      value={{ appointments, isLoading, error, refresh, bookAppointment, cancelAppointment, rescheduleAppointment }}
+      value={{
+        appointments: ownerId === userId ? appointments : [],
+        isLoading: ownerId === userId ? isLoading : Boolean(userId),
+        error: ownerId === userId ? error : null,
+        refresh, bookAppointment, cancelAppointment, rescheduleAppointment,
+      }}
     >
       {children}
     </AppointmentsContext.Provider>

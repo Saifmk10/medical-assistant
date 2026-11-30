@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Animated, Easing, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -25,84 +27,115 @@ const STATUS_LABEL: Record<VoiceAssistantState, string> = {
 };
 
 export function VoiceAssistantScreen() {
-  const { state, messages, inputLevel, outputLevel, toggleListening } = useVoiceAssistant();
+  const { state, messages, inputLevel, outputLevel, toggleListening, sendText, awaitingReply } = useVoiceAssistant();
   const { patient } = useAuth();
-  const [showTranscript, setShowTranscript] = useState(false);
+  const [draft, setDraft] = useState('');
   const listRef = useRef<FlatList>(null);
   const active = state !== 'idle';
   const firstName = patient?.name.trim().split(/\s+/)[0];
   const level = state === 'responding' ? outputLevel : inputLevel;
-  const lastUser = [...messages].reverse().find((message) => message.role === 'user');
-  const lastAssistant = [...messages].reverse().find((message) => message.role === 'assistant');
-  const caption = state === 'responding' ? lastAssistant?.text : state === 'listening' ? lastUser?.text : undefined;
+  const hasConversation = messages.length > 1;
+  const canSend = draft.trim().length > 0 && !awaitingReply;
 
-  // Open the mic as soon as this tab gains focus, and release it when the user navigates away.
+  // 0 = voice mode (chat box hidden, wave shown), 1 = chat mode.
+  const [chatAnim] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    Animated.timing(chatAnim, {
+      toValue: active ? 0 : 1,
+      duration: 320,
+      easing: Easing.inOut(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
+  }, [active, chatAnim]);
+  const voiceAnim = Animated.subtract(1, chatAnim);
+  // The button rests at the right edge; slide it left by half the free width to centre it in voice mode.
+  const [controlsWidth, setControlsWidth] = useState(0);
+  const centerShift = Math.max(0, (controlsWidth - 48 - 56) / 2);
+
+  // Release the mic when the user navigates away from this tab.
   const stateRef = useRef(state);
   useEffect(() => { stateRef.current = state; }, [state]);
   const toggleListeningRef = useRef(toggleListening);
   useEffect(() => { toggleListeningRef.current = toggleListening; }, [toggleListening]);
 
   useFocusEffect(
-    useCallback(() => {
-      if (stateRef.current === 'idle') void toggleListeningRef.current();
-      return () => {
-        if (stateRef.current !== 'idle') void toggleListeningRef.current();
-      };
+    useCallback(() => () => {
+      if (stateRef.current !== 'idle') void toggleListeningRef.current();
     }, []),
   );
+
+  const submit = () => {
+    if (!canSend) return;
+    const text = draft;
+    setDraft('');
+    void sendText(text);
+  };
 
   return (
     <LinearGradient colors={['#E3EEFF', '#F5F9FC', '#F5F9FC']} locations={[0, 0.42, 1]} style={styles.background}>
       <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
+        <KeyboardAvoidingView behavior="padding" style={styles.screen}>
         <Text accessibilityLiveRegion="polite" style={styles.srOnly}>{ACCESSIBILITY_STATE_LABEL[state]}</Text>
         <View style={styles.header}>
           <View>
             <Text style={styles.title}>Voice assistant</Text>
             <Text style={styles.subtitle}>Your health, by voice.</Text>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={showTranscript ? 'Close transcript' : 'Show transcript'}
-            onPress={() => setShowTranscript((visible) => !visible)}
-            style={styles.roundButton}
-          >
-            <Ionicons name={showTranscript ? 'close' : 'chatbubble-ellipses-outline'} size={20} color="#0F2A4A" />
-          </Pressable>
         </View>
 
-        {showTranscript ? (
-          <View style={styles.transcriptPanel}>
-            <Text style={styles.transcriptTitle}>Conversation</Text>
-            <FlatList
-              ref={listRef}
-              data={messages}
-              keyExtractor={(item) => item.id}
-              renderItem={({ item }) => <ChatBubble message={item} />}
-              contentContainerStyle={styles.transcript}
-              onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
-              showsVerticalScrollIndicator={false}
-            />
+        {!hasConversation && !active ? (
+          <View style={styles.center}>
+            <Text style={styles.greeting}>Hello{firstName ? `, ${firstName}` : ''}</Text>
+            <Text style={styles.prompt}>How can I help you today?</Text>
           </View>
         ) : (
-          <View style={styles.center}>
-            <VoiceWave state={state} level={level} />
-            <View style={styles.messageArea}>
-              {active ? (
-                <>
-                  <Text style={styles.status}>{STATUS_LABEL[state]}</Text>
-                  {caption ? <Text numberOfLines={4} style={styles.caption}>{caption}</Text> : null}
-                </>
-              ) : (
-                <>
-                  <Text style={styles.greeting}>Hello{firstName ? `, ${firstName}` : ''}</Text>
-                  <Text style={styles.prompt}>How can I help you today?</Text>
-                </>
-              )}
-            </View>
-          </View>
+          <FlatList
+            ref={listRef}
+            style={styles.list}
+            data={messages}
+            keyExtractor={(item) => item.id}
+            renderItem={({ item }) => <ChatBubble message={item} />}
+            contentContainerStyle={styles.transcript}
+            onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          />
         )}
 
-        <View style={styles.controls}>
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.waveArea, { opacity: voiceAnim, height: Animated.multiply(voiceAnim, 84) }]}
+        >
+          <VoiceWave state={state} level={level} height={84} />
+        </Animated.View>
+
+        <View style={styles.controls} onLayout={(event) => setControlsWidth(event.nativeEvent.layout.width)}>
+          <Animated.View
+            style={[styles.chatBox, { opacity: chatAnim }]}
+            pointerEvents={active ? 'none' : 'auto'}
+          >
+            <TextInput
+              value={draft}
+              onChangeText={setDraft}
+              onSubmitEditing={submit}
+              placeholder="Type a message"
+              placeholderTextColor="#8A97A8"
+              returnKeyType="send"
+              editable={!active}
+              style={styles.input}
+              accessibilityLabel="Message the assistant"
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Send message"
+              disabled={!canSend}
+              onPress={submit}
+              style={[styles.sendButton, !canSend && styles.sendDisabled]}
+            >
+              <Ionicons name="arrow-up" size={18} color="#FFFFFF" />
+            </Pressable>
+          </Animated.View>
+          <Animated.View style={{ transform: [{ translateX: Animated.multiply(voiceAnim, -centerShift) }] }}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={active ? 'End voice conversation' : 'Start voice conversation'}
@@ -111,16 +144,17 @@ export function VoiceAssistantScreen() {
           >
             {active ? (
               <View style={[styles.mainButton, styles.stopButton]}>
-                <Ionicons name="stop" size={24} color="#E5504E" />
+                <Ionicons name="stop" size={20} color="#E5504E" />
               </View>
             ) : (
               <LinearGradient colors={['#3B8CF2', '#1F66D0']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.mainButton}>
-                <Ionicons name="mic" size={28} color="#FFFFFF" />
+                <Ionicons name="mic" size={24} color="#FFFFFF" />
               </LinearGradient>
             )}
           </Pressable>
-          <Text style={styles.hint}>{active ? 'Tap to end' : 'Tap to talk'}</Text>
+          </Animated.View>
         </View>
+      </KeyboardAvoidingView>
       </SafeAreaView>
     </LinearGradient>
   );
@@ -133,25 +167,26 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: 24, paddingTop: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   title: { color: '#0F2A4A', fontSize: 22, lineHeight: 28, fontWeight: '700' },
   subtitle: { color: '#5B6B7F', fontSize: 14, lineHeight: 18, marginTop: 2 },
-  roundButton: {
-    width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center',
-    shadowColor: '#103459', shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 3,
-  },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
-  messageArea: { alignItems: 'center', marginTop: 36, minHeight: 110 },
-  status: { color: '#2F80ED', fontSize: 13, fontWeight: '700', letterSpacing: 1.2, textTransform: 'uppercase' },
-  caption: { color: '#0F2A4A', fontSize: 20, lineHeight: 28, fontWeight: '600', textAlign: 'center', marginTop: 12 },
+  list: { flex: 1 },
+  waveArea: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  status: { color: '#2F80ED', fontSize: 13, fontWeight: '700', letterSpacing: 1.2, textTransform: 'uppercase', marginBottom: 4 },
   greeting: { color: '#5B6B7F', fontSize: 16, marginBottom: 8 },
   prompt: { color: '#0F2A4A', fontSize: 28, lineHeight: 36, fontWeight: '700', textAlign: 'center' },
-  transcriptPanel: { flex: 1, paddingHorizontal: 24, paddingTop: 20 },
-  transcriptTitle: { color: '#0F2A4A', fontSize: 18, fontWeight: '700', marginBottom: 8 },
-  transcript: { paddingVertical: 12, flexGrow: 1, justifyContent: 'flex-end' },
-  controls: { alignItems: 'center', paddingBottom: 16, paddingTop: 8 },
+  transcript: { paddingHorizontal: 24, paddingTop: 16, paddingBottom: 0, flexGrow: 1, justifyContent: 'flex-end' },
+  controls: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 24, paddingBottom: 16, paddingTop: 8 },
+  chatBox: {
+    flexDirection: 'row', alignItems: 'center', flex: 1, marginRight: 12, height: 56, borderRadius: 28, backgroundColor: '#FFFFFF',
+    paddingLeft: 22, paddingRight: 8, overflow: 'hidden',
+    shadowColor: '#103459', shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 3,
+  },
+  input: { flex: 1, color: '#0F2A4A', fontSize: 15, paddingVertical: 0 },
+  sendButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#2F80ED', alignItems: 'center', justifyContent: 'center' },
+  sendDisabled: { backgroundColor: '#B9CDEB' },
   buttonShadow: {
     shadowColor: '#2F80ED', shadowOpacity: 0.35, shadowRadius: 20, shadowOffset: { width: 0, height: 8 }, elevation: 6,
   },
-  mainButton: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center' },
+  mainButton: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   stopButton: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#F6C9C8' },
   pressed: { opacity: 0.8 },
-  hint: { color: '#5B6B7F', fontSize: 12, marginTop: 10 },
 });

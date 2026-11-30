@@ -7,15 +7,21 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors, radii, spacing, typography } from '../theme';
+import { VoiceDoctorCard } from './VoiceDoctorCard';
 import type { ConversationMessage } from '../types';
 
 export function ChatBubble({ message }: { message: ConversationMessage }) {
   const isUser = message.role === 'user';
   return (
-    <View style={[styles.row, isUser ? styles.rowUser : styles.rowAssistant]}>
-      <View style={[styles.bubble, isUser ? styles.bubbleUser : styles.bubbleAssistant]}>
-        <Text style={isUser ? styles.textUser : styles.textAssistant}>{message.text}</Text>
-      </View>
+    <View>
+      {message.text ? (
+        <View style={[styles.row, isUser ? styles.rowUser : styles.rowAssistant]}>
+          <View style={[styles.bubble, isUser ? styles.bubbleUser : styles.bubbleAssistant]}>
+            <Text style={isUser ? styles.textUser : styles.textAssistant}>{message.text}</Text>
+          </View>
+        </View>
+      ) : null}
+      {message.doctors?.map((doctor, index) => <VoiceDoctorCard key={`${doctor.name}-${index}`} doctor={doctor} />)}
     </View>
   );
 }

@@ -6,6 +6,7 @@ interface VoiceWaveProps {
   state: VoiceAssistantState;
   /** Live loudness, 0 (silent) – 1 (loud). */
   level: Animated.Value;
+  height?: number;
 }
 
 const BAR_COUNT = 27;
@@ -24,7 +25,7 @@ const COLOR_BY_STATE: Record<VoiceAssistantState, string> = {
   responding: '#1F66D0',
 };
 
-export function VoiceWave({ state, level }: VoiceWaveProps) {
+export function VoiceWave({ state, level, height = HEIGHT }: VoiceWaveProps) {
   const [reduceMotion, setReduceMotion] = useState(false);
   const [phase] = useState(() => new Animated.Value(0));
 
@@ -75,7 +76,7 @@ export function VoiceWave({ state, level }: VoiceWaveProps) {
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={styles.wave}
+      style={[styles.wave, { height }]}
     >
       {bars.map((bar, index) => (
         <Animated.View
@@ -83,6 +84,7 @@ export function VoiceWave({ state, level }: VoiceWaveProps) {
           style={[
             styles.bar,
             {
+              height,
               backgroundColor: color,
               opacity: 0.45 + 0.55 * bar.envelope,
               transform: [{

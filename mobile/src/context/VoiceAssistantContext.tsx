@@ -8,6 +8,7 @@ import {
 import type { AudioStreamBuffer } from 'expo-audio';
 import { VoiceSession } from '../services/voiceService';
 import { PcmAudioPlayer } from '../services/pcmAudioPlayer';
+import { parseDoctors } from '../services/doctorInfoParser';
 import { useAuth } from './AuthContext';
 import type { ConversationMessage, VoiceAssistantState } from '../types';
 
@@ -19,6 +20,10 @@ interface VoiceAssistantContextValue {
   /** Live assistant-reply volume, 0 (silent) – 1 (loud), for driving the speaking animation. */
   outputLevel: Animated.Value;
   toggleListening: () => Promise<void>;
+  /** Sends a typed message over the same websocket; the reply arrives as transcript text. */
+  sendText: (text: string) => Promise<void>;
+  /** True while a typed message is waiting for the assistant's reply. */
+  awaitingReply: boolean;
   reset: () => void;
 }
 
@@ -54,6 +59,8 @@ export function VoiceAssistantProvider({ children }: { children: React.ReactNode
   const { patient } = useAuth();
   const [state, setState] = useState<VoiceAssistantState>('idle');
   const [messages, setMessages] = useState<ConversationMessage[]>([initialGreeting]);
+  const [awaitingReply, setAwaitingReply] = useState(false);
+  const voiceMode = useRef(false);
   const session = useRef<VoiceSession | null>(null);
   const connecting = useRef(false);
   const cancelled = useRef(false);
@@ -107,24 +114,27 @@ export function VoiceAssistantProvider({ children }: { children: React.ReactNode
     inputText.current = '';
   }, []);
 
-  const toggleListening = useCallback(async () => {
+  const stopSession = useCallback(() => {
+    cancelled.current = true;
+    session.current?.close();
+    session.current = null;
+    stopReplyAudio();
+    releaseMicrophone();
+    startNewInputTurn();
+    activeResponseId.current = null;
+    responseText.current = '';
+    if (voiceMode.current) microphoneStream.stop();
+    voiceMode.current = false;
+    resetLevels();
+    setAwaitingReply(false);
+    setState('idle');
+  }, [microphoneStream, releaseMicrophone, resetLevels, startNewInputTurn, stopReplyAudio]);
+
+  const startSession = useCallback(async (withMic: boolean, initialText?: string) => {
     postReplyDiagnostics.current.pending = false;
-    if (session.current || connecting.current) {
-      cancelled.current = true;
-      session.current?.close();
-      session.current = null;
-      stopReplyAudio();
-      releaseMicrophone();
-      startNewInputTurn();
-      activeResponseId.current = null;
-      responseText.current = '';
-      microphoneStream.stop();
-      resetLevels();
-      setState('idle');
-      return;
-    }
 
     if (!patient?.id) {
+      setAwaitingReply(false);
       setMessages((previous) => [...previous, {
         id: nextId(),
         role: 'assistant',
@@ -136,50 +146,57 @@ export function VoiceAssistantProvider({ children }: { children: React.ReactNode
 
     connecting.current = true;
     cancelled.current = false;
+    voiceMode.current = withMic;
     startNewInputTurn();
     activeResponseId.current = null;
     responseText.current = '';
-    setState('processing');
+    if (withMic) setState('processing');
 
     try {
-      const permission = await requestRecordingPermissionsAsync();
-      if (!permission.granted) throw new Error('Microphone permission is required for voice chat.');
-      if (cancelled.current) return;
+      if (withMic) {
+        const permission = await requestRecordingPermissionsAsync();
+        if (!permission.granted) throw new Error('Microphone permission is required for voice chat.');
+        if (cancelled.current) return;
 
-      await setAudioModeAsync({
-        allowsRecording: true,
-        playsInSilentMode: true,
-        interruptionMode: 'doNotMix',
-      });
+        await setAudioModeAsync({
+          allowsRecording: true,
+          playsInSilentMode: true,
+          interruptionMode: 'doNotMix',
+        });
+      }
 
-      const playback = new PcmAudioPlayer(
-        () => {
-          holdMicrophone();
-          setState('responding');
-        },
-        () => {
-          releaseMicrophone();
-          outputLevel.setValue(0);
-          if (session.current) {
-            if (__DEV__) {
-              postReplyDiagnostics.current = { pending: true, loggedBuffer: false, loggedSound: false };
-              console.log('[voice] reply playback complete');
+      // Chat-only sessions ignore the spoken reply and use its transcript.
+      let playback: PcmAudioPlayer | null = null;
+      if (withMic) {
+        playback = new PcmAudioPlayer(
+          () => {
+            holdMicrophone();
+            setState('responding');
+          },
+          () => {
+            releaseMicrophone();
+            outputLevel.setValue(0);
+            if (session.current) {
+              if (__DEV__) {
+                postReplyDiagnostics.current = { pending: true, loggedBuffer: false, loggedSound: false };
+                console.log('[voice] reply playback complete');
+              }
+              setState('listening');
             }
-            setState('listening');
-          }
-        },
-      );
-      audioPlayer.current = playback;
-      await playback.resume();
-      if (cancelled.current) {
-        await playback.close();
-        audioPlayer.current = null;
-        return;
+          },
+        );
+        audioPlayer.current = playback;
+        await playback.resume();
+        if (cancelled.current) {
+          await playback.close();
+          audioPlayer.current = null;
+          return;
+        }
       }
 
       const liveSession = new VoiceSession({
         onReady: () => {
-          if (!cancelled.current) setState('listening');
+          if (!cancelled.current && withMic) setState('listening');
         },
         onInputTranscript: (text) => {
           if (__DEV__ && postReplyDiagnostics.current.pending) {
@@ -224,6 +241,8 @@ export function VoiceAssistantProvider({ children }: { children: React.ReactNode
           responseText.current = '';
           activeResponseId.current = null;
           startNewInputTurn();
+          setAwaitingReply(false);
+          if (!playback) return;
           try {
             playback.finishTurn();
           } catch (error) {
@@ -241,6 +260,7 @@ export function VoiceAssistantProvider({ children }: { children: React.ReactNode
           }
         },
         onAudio: (data) => {
+          if (!playback) return;
           try {
             holdMicrophone();
             startNewInputTurn();
@@ -262,13 +282,27 @@ export function VoiceAssistantProvider({ children }: { children: React.ReactNode
         },
         onInterrupted: () => {
           if (__DEV__) console.log('[voice] server interrupted the reply; microphone muted =', microphoneMuted.current);
-          playback.interrupt();
+          playback?.interrupt();
           releaseMicrophone();
           startNewInputTurn();
           activeResponseId.current = null;
           responseText.current = '';
           outputLevel.setValue(0);
-          setState('listening');
+          if (withMic) setState('listening');
+        },
+        onToolCall: (result) => {
+          const doctors = parseDoctors(result);
+          if (doctors.length === 0) return;
+          // Close the running transcript message so the cards sit between the spoken parts.
+          activeResponseId.current = null;
+          responseText.current = '';
+          setMessages((previous) => [...previous, {
+            id: nextId(),
+            role: 'assistant',
+            text: '',
+            timestamp: Date.now(),
+            doctors,
+          }]);
         },
         onError: (message) => {
           if (!mounted.current) return;
@@ -279,8 +313,10 @@ export function VoiceAssistantProvider({ children }: { children: React.ReactNode
           startNewInputTurn();
           activeResponseId.current = null;
           responseText.current = '';
-          microphoneStream.stop();
+          if (withMic) microphoneStream.stop();
+          voiceMode.current = false;
           resetLevels();
+          setAwaitingReply(false);
           setMessages((previous) => [...previous, {
             id: nextId(),
             role: 'assistant',
@@ -297,24 +333,30 @@ export function VoiceAssistantProvider({ children }: { children: React.ReactNode
         session.current = null;
         return;
       }
-      await microphoneStream.start();
-      if (cancelled.current) {
-        liveSession.close();
-        session.current = null;
-        if (mounted.current) microphoneStream.stop();
-        return;
+      if (withMic) {
+        await microphoneStream.start();
+        if (cancelled.current) {
+          liveSession.close();
+          session.current = null;
+          if (mounted.current) microphoneStream.stop();
+          return;
+        }
+        setState('listening');
+      } else if (initialText) {
+        liveSession.sendText(initialText);
       }
-      setState('listening');
     } catch (error) {
       session.current?.close();
       session.current = null;
       releaseMicrophone();
-      if (mounted.current) microphoneStream.stop();
+      if (mounted.current && withMic) microphoneStream.stop();
+      voiceMode.current = false;
       stopReplyAudio();
       startNewInputTurn();
       activeResponseId.current = null;
       responseText.current = '';
       resetLevels();
+      setAwaitingReply(false);
       if (!cancelled.current) {
         const message = error instanceof Error ? error.message : 'Could not start voice chat.';
         setMessages((previous) => [...previous, {
@@ -330,6 +372,25 @@ export function VoiceAssistantProvider({ children }: { children: React.ReactNode
     }
   }, [animateLevel, holdMicrophone, microphoneStream, outputLevel, patient?.id, releaseMicrophone, resetLevels, startNewInputTurn, stopReplyAudio]);
 
+  const toggleListening = useCallback(async () => {
+    if ((session.current || connecting.current) && voiceMode.current) {
+      stopSession();
+      return;
+    }
+    if (session.current || connecting.current) stopSession();
+    await startSession(true);
+  }, [startSession, stopSession]);
+
+  const sendText = useCallback(async (text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed || connecting.current) return;
+    setMessages((previous) => [...previous, { id: nextId(), role: 'user', text: trimmed, timestamp: Date.now() }]);
+    setAwaitingReply(true);
+    startNewInputTurn();
+    if (session.current?.sendText(trimmed)) return;
+    await startSession(false, trimmed);
+  }, [startNewInputTurn, startSession]);
+
   const reset = useCallback(() => {
     cancelled.current = true;
     session.current?.close();
@@ -337,6 +398,8 @@ export function VoiceAssistantProvider({ children }: { children: React.ReactNode
     stopReplyAudio();
     releaseMicrophone();
     microphoneStream.stop();
+    voiceMode.current = false;
+    setAwaitingReply(false);
     startNewInputTurn();
     activeResponseId.current = null;
     responseText.current = '';
@@ -390,7 +453,7 @@ export function VoiceAssistantProvider({ children }: { children: React.ReactNode
   }, [animateLevel, inputLevel, microphoneStream]);
 
   return (
-    <VoiceAssistantContext.Provider value={{ state, messages, inputLevel, outputLevel, toggleListening, reset }}>
+    <VoiceAssistantContext.Provider value={{ state, messages, inputLevel, outputLevel, toggleListening, sendText, awaitingReply, reset }}>
       {children}
     </VoiceAssistantContext.Provider>
   );

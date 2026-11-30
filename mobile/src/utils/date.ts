@@ -15,3 +15,7 @@ export function formatFriendlyDate(isoDate: string): string {
 
   return date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 }
+
+export function formatAppointmentTime(date: string | null, startTime: string): string {
+  return date ? `${formatFriendlyDate(date)} · ${startTime}` : startTime;
+}
