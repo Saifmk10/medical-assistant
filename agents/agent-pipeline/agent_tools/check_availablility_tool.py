@@ -36,7 +36,8 @@ def book_appointment(patient_name: str, doc_name: str, designation: str, slot_bo
         "designation": designation,
         "slot_booking_time": slot_booking_time,
         "hospital": hospital,
-        "contact": contact
+        "contact": contact,
+        "appointment_status": "pending"
     }
     
     response = requests.post(f"{api_base_url}/appointment-booking", params=payload)
@@ -51,7 +52,7 @@ def book_appointment(patient_name: str, doc_name: str, designation: str, slot_bo
 
 
 def cancel_appointment(patient_name: str, doc_name: str, designation: str, slot_booking_time: str, hospital: str, contact: str, tool_context: ToolContext):
-    """Cancel an appointment using its known details. Leave unknown details empty."""
+    """Cancel an appointment using uid , patient_name, and contact."""
 
     uid = tool_context.session.user_id
     if not uid or not uid.strip():

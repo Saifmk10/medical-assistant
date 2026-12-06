@@ -14,7 +14,7 @@ def appointment_booking(uid ,patient_name, doc_name, designation, slot_booking_t
         row_factory=dict_row
     ) as connection:
         with connection.cursor() as cursor:
-            cursor.execute('INSERT INTO hospitals.appointments (uid, patient_name, doc_name, designation, slot_booking_time, hospital , contact) VALUES (%s, %s, %s, %s, %s, %s, %s)', (uid, patient_name, doc_name, designation, slot_booking_time, hospital , contact))
+            cursor.execute('INSERT INTO hospitals.appointments (uid, patient_name, doc_name, designation, slot_booking_time, hospital , contact, appointment_status) VALUES (%s, %s, %s, %s, %s, %s, %s , %s)', (uid, patient_name, doc_name, designation, slot_booking_time, hospital , contact, 'pending'))
     return {"message": "Appointment booked successfully"}
 
 
@@ -25,33 +25,24 @@ def appointment_cancellation(uid , patient_name, doc_name, designation, slot_boo
         raise ValueError("A non-empty uid is required.")
 
     details = (
+        ("uid", uid),
         ("patient_name", patient_name),
         ("doc_name", doc_name),
         ("designation", designation),
         ("slot_booking_time", slot_booking_time),
         ("hospital", hospital),
         ("contact", contact),
+        # ("appointment_status", appointment_status),
     )
-    provided = [(column, value) for column, value in details if value and value.strip()]
-    if not provided:
-        raise ValueError("At least one appointment detail is required.")
-
-    conditions = " AND ".join(f"{column} = %s" for column, _ in provided)
+    
     with psycopg.connect(
         os.getenv("DATABASE_URL"),
         row_factory=dict_row
     ) as connection:
         with connection.cursor() as cursor:
-            cursor.execute(
-                f"DELETE FROM hospitals.appointments WHERE uid = %s AND {conditions}",
-                (uid, *(value for _, value in provided)),
-            )
-            deleted = cursor.rowcount
-    if not deleted:
-        return {"error": "No matching appointment found."}
+            cursor.execute("UPDATE hospitals.appointments SET appointment_status = 'cancelled' WHERE uid = %s AND patient_name = %s AND contact = %s", (uid, patient_name, contact))
+            # cursor.execute("UPDATE hospitals.appointments SET appointment_status = 'cancelled' WHERE " + " AND ".join([f"{key} = %s" for key, value in details if value]), tuple(value for key, value in details if value))
     return {"message": "Appointment cancelled successfully"}
-
-
 
 def user_appointments_api(uid):
     if not uid or not uid.strip():
@@ -77,4 +68,5 @@ def user_appointments_api(uid):
 
 # print(user_appointments_api("a4cd4d2c-ec0b-4091-8834-f7210c934fb7"))
 # if __name__=="__main__":
-#     print(appointment_booking("sAIF Doe", "Dr. Smith", "Cardiologist", "2023-10-15 10:00:00", "General Hospital", "+91 8867715967"))
+#    print(appointment_cancellation("a4cd4d2c-ec0b-4091-8834-f7210c934fb7", "sAIF Doe", "Dr. Smith", "Cardiologist", "2023-10-15 10:00:00", "General Hospital", "+91 8867715967"))
+    # print(appointment_booking("a4cd4d2c-ec0b-4091-8834-f7210c934fb7", "sAIF Doe", "Dr. Smith", "Cardiologist", "2023-10-15 10:00:00", "General Hospital", "+91 8867715967"))
