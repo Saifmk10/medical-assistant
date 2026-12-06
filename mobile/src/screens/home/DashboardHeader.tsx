@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Alert, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -7,11 +7,12 @@ interface DashboardHeaderProps {
   name: string;
   onProfile: () => void;
   onVoice: () => void;
+  query: string;
+  onQueryChange: (query: string) => void;
   onSearch: (query: string) => void;
 }
 
-export function DashboardHeader({ name, onProfile, onVoice, onSearch }: DashboardHeaderProps) {
-  const [query, setQuery] = useState('');
+export function DashboardHeader({ name, onProfile, onVoice, query, onQueryChange, onSearch }: DashboardHeaderProps) {
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const firstName = name.trim().split(/\s+/)[0] || 'there';
@@ -46,7 +47,7 @@ export function DashboardHeader({ name, onProfile, onVoice, onSearch }: Dashboar
           placeholderTextColor="#7B8AA0"
           returnKeyType="search"
           value={query}
-          onChangeText={setQuery}
+          onChangeText={onQueryChange}
           onSubmitEditing={() => onSearch(query.trim())}
           style={styles.searchInput}
         />

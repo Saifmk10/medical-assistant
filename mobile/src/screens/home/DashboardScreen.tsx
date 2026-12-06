@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -8,6 +8,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { DashboardHeader } from './DashboardHeader';
 import { useAppointments } from '../../context/AppointmentsContext';
 import { useAuth } from '../../context/AuthContext';
+import { filterDoctors, getDoctors, type DoctorDirectoryEntry } from '../../services/doctorService';
 import { formatAppointmentTime } from '../../utils/date';
 import type { RootStackParamList } from '../../navigation/types';
 
@@ -15,11 +16,43 @@ export function DashboardScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { patient } = useAuth();
   const { appointments, isLoading, error } = useAppointments();
+  const [search, setSearch] = useState('');
+  const [doctors, setDoctors] = useState<DoctorDirectoryEntry[]>([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const [searchAttempt, setSearchAttempt] = useState(0);
+  const hasSearch = search.trim().length > 0;
+
+  useEffect(() => {
+    if (!hasSearch) return;
+    let active = true;
+    getDoctors().then((result) => {
+      if (active) setDoctors(result);
+    }).catch((cause: unknown) => {
+      if (active) setSearchError(cause instanceof Error ? cause.message : 'Could not load doctors.');
+    }).finally(() => {
+      if (active) setSearchLoading(false);
+    });
+    return () => { active = false; };
+  }, [hasSearch, searchAttempt]);
+
+  const matches = hasSearch ? filterDoctors(doctors, search) : [];
   const now = new Date();
   const next = appointments.find((appointment) =>
     appointment.date !== null && new Date(`${appointment.date}T${appointment.startTime}:00`) >= now
   ) ?? appointments.find((appointment) => appointment.date === null);
   const openDoctors = (search = '') => navigation.navigate('BookAppointment', { search });
+  const changeSearch = (query: string) => {
+    if (!hasSearch && query.trim()) {
+      setSearchLoading(true);
+      setSearchError(null);
+    }
+    setSearch(query);
+  };
+  const openSearchResults = (query: string) => {
+    setSearch('');
+    openDoctors(query.trim());
+  };
   const openAppointments = () => navigation.navigate('MainTabs', { screen: 'Appointments' });
   const openVoice = () => navigation.navigate('MainTabs', { screen: 'Assistant' });
   const actions = [
@@ -39,8 +72,53 @@ export function DashboardScreen() {
             name={patient?.name ?? 'there'}
             onProfile={() => navigation.navigate('MainTabs', { screen: 'Profile' })}
             onVoice={openVoice}
-            onSearch={openDoctors}
+            query={search}
+            onQueryChange={changeSearch}
+            onSearch={openSearchResults}
           />
+
+          {hasSearch ? (
+            <View style={styles.searchResults}>
+              {searchLoading ? <ActivityIndicator accessibilityLabel="Loading doctors" color="#1F66D0" /> : searchError ? (
+                <>
+                  <Text style={styles.searchMessage}>Doctor directory unavailable: {searchError}</Text>
+                  <Pressable accessibilityRole="button" onPress={() => {
+                    setSearchLoading(true);
+                    setSearchError(null);
+                    setSearchAttempt((value) => value + 1);
+                  }}>
+                    <Text style={styles.searchAction}>Try again</Text>
+                  </Pressable>
+                </>
+              ) : matches.length === 0 ? (
+                <Text style={styles.searchMessage}>No matching doctors. Try another name or specialty.</Text>
+              ) : (
+                <>
+                  {matches.slice(0, 5).map((doctor, index) => (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`${doctor.name}, ${doctor.specialty}`}
+                      key={`${doctor.name}-${doctor.specialty}-${index}`}
+                      onPress={() => openSearchResults(doctor.name)}
+                      style={styles.searchResult}
+                    >
+                      <Ionicons name="person-outline" size={20} color="#1F66D0" />
+                      <View style={styles.searchResultText}>
+                        <Text style={styles.searchResultName}>{doctor.name}</Text>
+                        <Text style={styles.searchMessage}>{doctor.specialty}</Text>
+                      </View>
+                      <Ionicons name="chevron-forward" size={18} color="#7B8AA0" />
+                    </Pressable>
+                  ))}
+                  {matches.length > 5 ? (
+                    <Pressable accessibilityRole="button" onPress={() => openSearchResults(search)}>
+                      <Text style={styles.searchAction}>View all {matches.length} results</Text>
+                    </Pressable>
+                  ) : null}
+                </>
+              )}
+            </View>
+          ) : null}
 
           <View style={styles.appointmentSection}>
             <View style={styles.sectionRow}>
@@ -117,6 +195,14 @@ const styles = StyleSheet.create({
   background: { flex: 1 },
   safeArea: { flex: 1 },
   content: { flexGrow: 1 },
+  searchResults: {
+    marginHorizontal: 20, marginTop: 8, padding: 14, borderRadius: 16, backgroundColor: '#FFFFFF',
+  },
+  searchResult: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, gap: 10 },
+  searchResultText: { flex: 1 },
+  searchResultName: { color: '#0F2A4A', fontSize: 14, fontWeight: '700' },
+  searchMessage: { color: '#5B6B7F', fontSize: 13 },
+  searchAction: { color: '#1F66D0', fontSize: 14, fontWeight: '700', paddingVertical: 8 },
   appointmentSection: { marginHorizontal: 20, marginTop: 18, marginBottom: 18 },
   sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginHorizontal: 4, marginBottom: 6 },
   sectionTitle: { fontSize: 18, fontWeight: '700', color: '#0F2A4A', flexShrink: 1 },

@@ -6,7 +6,7 @@ import { ScreenContainer } from '../../components/ScreenContainer';
 import { Card } from '../../components/Card';
 import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
-import { getDoctors, type DoctorDirectoryEntry } from '../../services/doctorService';
+import { filterDoctors, getDoctors, type DoctorDirectoryEntry } from '../../services/doctorService';
 import { colors, spacing, typography } from '../../theme';
 import type { RootStackParamList } from '../../navigation/types';
 
@@ -30,10 +30,7 @@ export function BookAppointmentScreen() {
     return () => { active = false; };
   }, [attempt]);
 
-  const query = search.trim().toLowerCase();
-  const filtered = doctors.filter((doctor) =>
-    doctor.name.toLowerCase().includes(query) || doctor.specialty.toLowerCase().includes(query)
-  );
+  const filtered = filterDoctors(doctors, search);
 
   return (
     <ScreenContainer>

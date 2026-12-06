@@ -58,6 +58,17 @@ node --test tests\profile-sync-client.test.cjs
 
 ## Mobile service tests
 
+For doctor search, compile the service and run the focused tests:
+
+```powershell
+$out = Join-Path $env:TEMP 'medical-assistant-doctor-search-tests'
+Set-Location mobile
+npx tsc --ignoreConfig src/services/doctorService.ts src/services/apiClient.ts src/services/config.ts --module commonjs --target es2020 --lib 'es2020,dom' --skipLibCheck --outDir $out
+$env:DOCTOR_SERVICE_MODULE = Join-Path $out 'doctorService.js'
+Set-Location ..
+node --test tests\doctor-search.test.cjs
+```
+
 From the repository root in PowerShell, with mobile dependencies installed:
 
 ```powershell
