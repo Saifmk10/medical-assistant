@@ -16,20 +16,27 @@ export async function getDoctors(): Promise<DoctorDirectoryEntry[]> {
   return response.map((item: unknown) => {
     if (
       typeof item !== 'object' || item === null ||
-      !('doc_name' in item) || typeof item.doc_name !== 'string' ||
+      !('doctor_name' in item) || typeof item.doctor_name !== 'string' ||
       !('designation' in item) || typeof item.designation !== 'string' ||
-      !item.doc_name.trim() || !item.designation.trim() ||
+      !item.doctor_name.trim() || !item.designation.trim() ||
       ('working_hours' in item && item.working_hours != null && typeof item.working_hours !== 'string')
     ) {
       throw new Error('The doctor directory returned an invalid response.');
     }
 
     return {
-      name: item.doc_name,
+      name: item.doctor_name,
       specialty: item.designation,
       workingHours: 'working_hours' in item && typeof item.working_hours === 'string'
         ? item.working_hours
         : null,
     };
   });
+}
+
+export function filterDoctors(doctors: DoctorDirectoryEntry[], search: string): DoctorDirectoryEntry[] {
+  const query = search.trim().toLowerCase();
+  return doctors.filter((doctor) =>
+    doctor.name.toLowerCase().includes(query) || doctor.specialty.toLowerCase().includes(query)
+  );
 }

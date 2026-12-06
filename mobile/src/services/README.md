@@ -3,8 +3,11 @@
 The mobile app uses these services for network access and audio.
 
 - `doctorService.ts` reads the hosted `GET /database-api/doctor-details`
-  endpoint. Its `doc_name`, `designation` and `working_hours` fields are shown
-  in the directory. A null, invalid or failed response is shown as an error.
+  endpoint. Its `doctor_name`, `designation` and `working_hours` fields are shown
+  in the directory. The dashboard and directory filter names and specialties as
+  the user types. The dashboard fetches again when a new search is started;
+  changes on the server do not otherwise appear until the next fetch. A null,
+  invalid or failed response is shown as an error.
 - `appointmentService.ts` reads the signed-in user's appointments from
   `GET /database-api/user-appointments`. The hosted endpoint does not
   authenticate the supplied user ID; do not rely on it for patient privacy.
