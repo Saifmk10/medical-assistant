@@ -23,7 +23,7 @@ def check_doctor_availablity(speciality: Optional[str] = None, availability: Opt
 
 
 
-def book_appointment(patient_name: str, doc_name: str, designation: str, slot_booking_time: str, hospital: str, contact: str, tool_context: ToolContext):
+def book_appointment(patient_name: str, doc_name: str, designation: str, slot_booking_time: str, hospital: str, contact: str, doctor_id: str, tool_context: ToolContext):
     """Function to book an appointment by making a POST request to the API endpoint. take the input from the and ask the user for any missing details."""
 
     uid = tool_context.session.user_id
@@ -37,7 +37,8 @@ def book_appointment(patient_name: str, doc_name: str, designation: str, slot_bo
         "slot_booking_time": slot_booking_time,
         "hospital": hospital,
         "contact": contact,
-        "appointment_status": "pending"
+        "appointment_status": "pending",
+        "doctor_id": doctor_id
     }
     
     response = requests.post(f"{api_base_url}/appointment-booking", params=payload)
@@ -51,7 +52,7 @@ def book_appointment(patient_name: str, doc_name: str, designation: str, slot_bo
 
 
 
-def cancel_appointment(patient_name: str, doc_name: str, designation: str, slot_booking_time: str, hospital: str, contact: str, tool_context: ToolContext):
+def cancel_appointment(patient_name: str, doc_name: str, designation: str, slot_booking_time: str, hospital: str, contact: str, doctor_id: str, tool_context: ToolContext):
     """Cancel an appointment using uid , patient_name, and contact."""
 
     uid = tool_context.session.user_id
@@ -65,6 +66,7 @@ def cancel_appointment(patient_name: str, doc_name: str, designation: str, slot_
         "slot_booking_time": slot_booking_time,
         "hospital": hospital,
         "contact": contact,
+        "doctor_id": doctor_id
     }
     response = requests.post(f"{api_base_url}/appointment-cancellation", params=payload)
    

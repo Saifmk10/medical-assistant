@@ -3,6 +3,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from agentic_api.doctor_details_api import get_doctor_details
 from agentic_api.appointment_operations_api import appointment_booking , appointment_cancellation , user_appointments_api
 from generic_api.authentication_api import new_users, get_user, update_user_name, delete_user, ensure_user
+from data_api.hms_data_api import doctor_appointments_list
 from generic_api.supabase_auth import verified_user
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -26,24 +27,32 @@ def doc(speciality: str = None, availability: str = None):
     return get_doctor_details(speciality, availability)
 
 @app.post("/appointment-booking")
-def book_appointment(uid:str ,patient_name: str, doc_name: str, designation: str, slot_booking_time: str, hospital: str, contact: str):
+def book_appointment(uid:str ,patient_name: str, doc_name: str, designation: str, slot_booking_time: str, hospital: str, contact: str , doctor_id: str):
     if not uid.strip():
         raise HTTPException(status_code=422, detail="A non-empty uid is required.")
-    return appointment_booking(uid, patient_name, doc_name, designation, slot_booking_time, hospital , contact)
+    return appointment_booking(uid, patient_name, doc_name, designation, slot_booking_time, hospital , contact, doctor_id)
 
 @app.post("/appointment-cancellation")
-def cancel_appointment(uid: str, patient_name: str, doc_name: str, designation: str, slot_booking_time: str, hospital: str, contact: str):
+def cancel_appointment(uid: str, patient_name: str, doc_name: str, designation: str, slot_booking_time: str, hospital: str, contact: str, doctor_id: str):
     if not uid.strip():
         raise HTTPException(status_code=422, detail="A non-empty uid is required.")
-    if not any(value.strip() for value in (patient_name, doc_name, designation, slot_booking_time, hospital, contact)):
+    if not any(value.strip() for value in (patient_name, doc_name, designation, slot_booking_time, hospital, contact, doctor_id)):
         raise HTTPException(status_code=422, detail="At least one appointment detail is required.")
-    return appointment_cancellation(uid, patient_name, doc_name, designation, slot_booking_time, hospital , contact)
+    return appointment_cancellation(uid, patient_name, doc_name, designation, slot_booking_time, hospital , contact, doctor_id)
 
+# used to display appointments for a specific user in application
 @app.get("/user-appointments")
 def get_user_appointments(uid: str):
     if not uid.strip():
         raise HTTPException(status_code=422, detail="A non-empty uid is required.")
     return user_appointments_api(uid)
+
+# used to display appointments for a specific doctor in HMS
+@app.get("/doctor-appointments")
+def get_doctor_appointments(doctor_id: str):
+    if not doctor_id.strip():
+        raise HTTPException(status_code=422, detail="A non-empty doctor_id is required.")
+    return doctor_appointments_list(doctor_id)
 
 
 
