@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f8f7">
+    <title>Hospital directory | CareDirectory</title>
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="CareDirectory home">
+        <span class="brand-mark" aria-hidden="true">✚</span>
+        <span>Care<span class="brand-accent">Directory</span></span>
+      </a>
+      <span class="topbar-label"><span class="live-dot"></span> Hospital directory</span>
+    </header>
+
+    <main>
+      <section class="intro">
+        <div>
+          <div class="eyebrow"><span></span> HOSPITAL MANAGEMENT <span class="eyebrow-separator">/</span> DIRECTORY</div>
+          <h1>Care starts with the<br><em>right connection.</em></h1>
+          <p>Explore hospitals and the doctors who work there, all in one place.</p>
+        </div>
+        <div class="intro-note">
+          <span class="intro-note-icon" aria-hidden="true">✳</span>
+          <div><strong>A simpler way to find care</strong><br><span>Choose a hospital to get started.</span></div>
+        </div>
+      </section>
+
+      <section class="directory-card" aria-labelledby="directory-title">
+        <div class="card-heading">
+          <div>
+            <div class="section-label"><span>01</span> DIRECTORY</div>
+            <h2 id="directory-title">Find your care team</h2>
+            <p>Select a hospital, then choose a doctor to view their details.</p>
+          </div>
+          <span class="card-icon" aria-hidden="true">✚</span>
+        </div>
+
+        <div id="status" class="status" role="status" aria-live="polite">Loading the directory…</div>
+        <button id="retry" class="retry" type="button" hidden>Try again <span aria-hidden="true">↗</span></button>
+
+        <div class="selection-grid">
+          <div class="field">
+            <label for="hospital"><span class="step-number">1</span> Select a hospital</label>
+            <select id="hospital" disabled><option value="">Loading hospitals…</option></select>
+            <p>Choose from hospitals in the directory.</p>
+          </div>
+          <div class="field">
+            <label for="doctor"><span class="step-number">2</span> Select a doctor</label>
+            <select id="doctor" disabled><option value="">Select a hospital first</option></select>
+            <p>See doctors at your selected hospital.</p>
+          </div>
+        </div>
+
+        <div id="details" class="details" aria-live="polite">
+          <div class="empty-icon" aria-hidden="true">✳</div>
+          <div>
+            <h3>Your selection will appear here</h3>
+            <p>Choose a hospital and doctor above to see their information.</p>
+          </div>
+        </div>
+        <section class="appointments" aria-labelledby="appointments-title">
+          <div class="section-label"><span>02</span> APPOINTMENTS</div>
+          <h2 id="appointments-title">Doctor appointments</h2>
+          <p>All appointments booked for the selected doctor.</p>
+          <div id="appointment-status" class="status" role="status" aria-live="polite">Select a doctor to see their appointments.</div>
+          <button id="appointment-retry" class="retry" type="button" hidden>Try again</button>
+          <div id="appointment-list" class="appointment-list"></div>
+          <p class="appointment-note">Appointment status editing is not available yet.</p>
+        </section>
+      </section>
+      <div class="below-card"><span>DIRECTORY OVERVIEW</span><span>Information provided by the hospital directory API</span></div>
+    </main>
+    <footer><span>© CareDirectory <span class="footer-divider">/</span> Hospital management POC</span><span>Made for better connections <span class="footer-star">✳</span></span></footer>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
