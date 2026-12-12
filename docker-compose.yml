@@ -19,6 +19,15 @@ services:
   #     retries: 10
   #   restart: unless-stopped
 
+  web:
+    build:
+      context: ./web
+    ports:
+      - "127.0.0.1:${WEB_PORT:-5175}:8080"
+    networks:
+      - medical-assistant
+    restart: unless-stopped
+
   medical-agent:
     build:
       context: .
