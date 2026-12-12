@@ -7,6 +7,7 @@
 | POST `https://api.saifmk.online/database-api/appointment-booking` | Booking | Configured |
 | POST `https://api.saifmk.online/database-api/appointment-cancellation` | Cancellation | Configured |
 | GET `https://api.saifmk.online/database-api/doctor-appointments` | List a doctor's appointments | Configured |
+| PUT `https://api.saifmk.online/database-api/update-appointment-status` | Update an appointment's status (HMS portal) | Configured |
 | POST `https://api.saifmk.online/database-api/new-user` | Create | Configured |
 | POST `https://api.saifmk.online/database-api/auth/profile-sync` | Create the signed-in user's profile if missing | Configured |
 | GET `https://api.saifmk.online/database-api/get-user` | Retrieve | Configured |
@@ -24,6 +25,7 @@ method shown for each URL; opening a URL in a browser sends a GET request.
 | GET `/` | None |
 | GET `/doctor-details` | None |
 | GET `/doctor-appointments` | `doctor_id=doctor-123` |
+| PUT `/update-appointment-status` | `appointment_id=9c3dc6ca-9054-4077-89b8-ae245e0bf959&status=completed` |
 | POST `/appointment-booking` | `patient_name=Jane&doc_name=Smith&designation=Cardiology&slot_booking_time=2026-12-01%2010%3A00%3A00&hospital=General&contact=5550100` |
 | POST `/appointment-cancellation` | `patient_name=Jane&doc_name=Smith&designation=Cardiology&slot_booking_time=2026-12-01%2010%3A00%3A00&hospital=General&contact=5550100` |
 | POST `/new-user` | `id=123e4567-e89b-12d3-a456-426614174000&username=Test%20User&email=test%40example.com` |

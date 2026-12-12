@@ -23,7 +23,7 @@ def check_doctor_availablity(speciality: Optional[str] = None, availability: Opt
 
 
 
-def book_appointment(patient_name: str, doc_name: str, designation: str, slot_booking_time: str, hospital: str, contact: str, doctor_id: str, tool_context: ToolContext):
+def book_appointment(patient_name: str, doc_name: str, designation: str, slot_booking_time: str, hospital: str, contact: str, doctor_id: str, patient_description: str, tool_context: ToolContext):
     """Function to book an appointment by making a POST request to the API endpoint. take the input from the and ask the user for any missing details."""
 
     uid = tool_context.session.user_id
@@ -38,7 +38,8 @@ def book_appointment(patient_name: str, doc_name: str, designation: str, slot_bo
         "hospital": hospital,
         "contact": contact,
         "appointment_status": "pending",
-        "doctor_id": doctor_id
+        "doctor_id": doctor_id,
+        "patient_description": patient_description
     }
     
     response = requests.post(f"{api_base_url}/appointment-booking", params=payload)
