@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f5f8f7">
     <title>Hospital directory | CareDirectory</title>
-    <link rel="stylesheet" href="./styles.css">
+    <link rel="stylesheet" href="./styles.css?v=calendar-6">
   </head>
   <body>
     <header class="topbar">
@@ -65,16 +65,55 @@
         <section class="appointments" aria-labelledby="appointments-title">
           <div class="section-label"><span>02</span> APPOINTMENTS</div>
           <h2 id="appointments-title">Doctor appointments</h2>
-          <p>All appointments booked for the selected doctor.</p>
+          <p>Select a hospital and doctor, then choose a calendar day to view its appointments.</p>
           <div id="appointment-status" class="status" role="status" aria-live="polite">Select a doctor to see their appointments.</div>
+          <div id="appointment-update-status" class="status" role="status" aria-live="polite" hidden></div>
           <button id="appointment-retry" class="retry" type="button" hidden>Try again</button>
-          <div id="appointment-list" class="appointment-list"></div>
-          <p class="appointment-note">Appointment status editing is not available yet.</p>
+          <div id="appointment-calendar" class="appointment-calendar" hidden>
+            <div class="calendar-toolbar">
+              <div>
+                <div class="calendar-caption">APPOINTMENT CALENDAR</div>
+                <h3 id="calendar-month"></h3>
+              </div>
+              <div class="calendar-controls">
+                <div class="calendar-view-switch" role="group" aria-label="Calendar view">
+                  <button id="calendar-month-view" type="button" aria-pressed="true">Month</button>
+                  <button id="calendar-week-view" type="button" aria-pressed="false">Week</button>
+                </div>
+                <div class="calendar-navigation">
+                  <button id="calendar-previous" type="button" aria-label="Previous month">‹</button>
+                  <button id="calendar-today" type="button">Today</button>
+                  <button id="calendar-next" type="button" aria-label="Next month">›</button>
+                </div>
+              </div>
+            </div>
+            <div class="calendar-legend" aria-label="Appointment status colors">
+              <span><i class="status-dot approved"></i> Approved</span>
+              <span><i class="status-dot pending"></i> Pending</span>
+              <span><i class="status-dot cancelled"></i> Cancelled</span>
+              <span><i class="status-dot other"></i> Other</span>
+            </div>
+            <div class="calendar-weekdays" aria-hidden="true">
+              <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+            </div>
+            <div id="calendar-days" class="calendar-days" aria-label="Choose an appointment date" tabindex="-1"></div>
+            <div class="calendar-details">
+              <h3 id="appointment-date"></h3>
+              <button id="calendar-clear" class="calendar-clear" type="button" hidden>Clear selection</button>
+              <div id="appointment-list" class="appointment-list"></div>
+              <details id="undated-appointments" hidden>
+                <summary>Appointments without a recognized date</summary>
+                <p>These appointments could not be placed on the calendar.</p>
+                <div id="undated-appointment-list" class="appointment-list"></div>
+              </details>
+            </div>
+          </div>
+          <p class="appointment-note">This demo has no authentication or access control; do not use real patient information.</p>
         </section>
       </section>
       <div class="below-card"><span>DIRECTORY OVERVIEW</span><span>Information provided by the hospital directory API</span></div>
     </main>
     <footer><span>© CareDirectory <span class="footer-divider">/</span> Hospital management POC</span><span>Made for better connections <span class="footer-star">✳</span></span></footer>
-    <script type="module" src="./app.js"></script>
+    <script type="module" src="./app.js?v=calendar-6"></script>
   </body>
 </html>
